@@ -1,0 +1,13 @@
+spacy<4,>=3.8
+pydantic<3,>=2.7
+dateparser<2,>=1.2
+
+[dev]
+pytest<10,>=8
+
+[embeddings]
+fastembed<0.10,>=0.9.1
+
+[retrieval]
+psycopg[binary]<4,>=3.2
+pgvector<1,>=0.3

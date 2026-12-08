@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: memorymesh
+Version: 0.1.0
+Summary: Structured, provenance-aware DevOps fact extraction for MemoryMesh
+Requires-Python: >=3.11
+Requires-Dist: spacy<4,>=3.8
+Requires-Dist: pydantic<3,>=2.7
+Requires-Dist: dateparser<2,>=1.2
+Provides-Extra: embeddings
+Requires-Dist: fastembed<0.10,>=0.9.1; extra == "embeddings"
+Provides-Extra: retrieval
+Requires-Dist: psycopg[binary]<4,>=3.2; extra == "retrieval"
+Requires-Dist: pgvector<1,>=0.3; extra == "retrieval"
+Provides-Extra: dev
+Requires-Dist: pytest<10,>=8; extra == "dev"
