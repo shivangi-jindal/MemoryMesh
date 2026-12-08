@@ -38,20 +38,238 @@ flowchart LR
     G --> J[Save review-required information separately]
 ```
 
+
+## 🧩 Core Components
+
+### 1. Intelligent Fact Extraction
+
+Converts natural-language information into structured facts.
+
+- Gemini-powered extraction.
+- Rule-based fallback extraction.
+- Subject, attribute, value, context, and temporal information.
+- Pydantic-based schema validation.
+- Evidence and date validation.
+
+### 2. Memory Retrieval
+
+Finds relevant existing memories before processing new information.
+
+- Entity and attribute matching.
+- Semantic similarity retrieval.
+- Vector embeddings using Sentence Transformers.
+- PostgreSQL and pgvector storage.
+- Cosine similarity with HNSW indexing.
+
+### 3. Relationship Detection
+
+Determines how incoming information relates to existing memories.
+
+| Relationship | Meaning |
+|---|---|
+| CONSISTENT | Information agrees with existing knowledge. |
+| CONTRADICTORY | Information conflicts with an existing fact. |
+| RELATED | Information is connected but not directly conflicting. |
+| UNRELATED | Information concerns a different subject or attribute. |
+| UNCERTAIN | Available evidence is insufficient for confident classification. |
+
+### 4. Conflict-Aware Decision Engine
+
+Evaluates detected relationships and determines the appropriate memory operation.
+
+| Decision | Purpose |
+| --- | --- |
+| **ADD** | Store a new accepted fact. |
+| **REPLACE** | Store an accepted update and preserve the prior memory's history. |
+| **RETAIN** | Keep the established memory when the incoming fact is consistent. |
+| **HOLD / REVIEW** | Keep the incoming information separate for review; it does not become an active memory. |
+
+The decision engine is separated from database execution, allowing proposed changes to be validated before persistence.
+
+### 5. Temporal Reasoning
+
+Understands that information has a period of validity.
+
+Every memory can maintain:
+
+- `valid_from` — when the fact becomes applicable.
+- `valid_until` — when the fact stops being applicable.
+- `created_at` — when the memory was recorded.
+- `expired_at` — when the memory was superseded or expired.
+
+**Example:**
+
+```text
+Server A uses Python 3.10.
+          |
+          v
+Server A migrated to Python 3.12.
+```
+
+| Memory | Temporal State |
+|---|---|
+| Python 3.10 | Historically valid |
+| Python 3.12 | Currently valid |
+
+Old information is preserved instead of being permanently deleted.
+
+### 6. Provenance and Reliability
+
+Maintains the origin and reliability of information.
+
+- Source type and reference.
+- Source trust.
+- Event date and received date.
+- Extraction confidence.
+- Hedged or uncertain statements.
+
+Source trust and extraction confidence are evaluated independently.
+
+### 7. Context-Aware Memory
+
+Recognizes that the same entity can have different facts in different environments.
+
+**Example:**
+
+```text
+Server B — Production
+Python 3.12
+
+Server B — Development
+Python 3.11
+```
+
+Both memories can coexist because their contexts differ.
+
+Retrieval uses the requested entity, attribute, context, and temporal requirements to return relevant information.
+
+### 8. Memory Relationship Graph
+
+Organizes knowledge as connected entities, facts, and relationships.
+```mermaid
+    flowchart TB
+        SA["Server A"]
+        SB["Server B"]
+    
+        PY310["Python 3.10"]
+        PY312["Python 3.12"]
+        PY311["Python 3.11"]
+    
+        PROD["Production Context"]
+        DEV["Development Context"]
+    
+        SA -->|USES| PY312
+        SA -->|PREVIOUSLY_USED| PY310
+    
+        SB -->|USES| PY311
+    
+        SB -->|HAS_CONTEXT| PROD
+        SB -->|HAS_CONTEXT| DEV
+    
+        PROD -->|VERSION| PY311
+        DEV -->|VERSION| PY312
+    
+        PY310 -->|SUPERSEDED_BY| PY312
+    
+        classDef entity fill:#dbeafe,stroke:#2563eb,color:#172554
+        classDef fact fill:#dcfce7,stroke:#16a34a,color:#14532d
+        classDef context fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    
+        class SA,SB entity
+        class PY310,PY312,PY311 fact
+        class PROD,DEV context
+```
+
+The relationship model represents connections between entities, attributes, memories, contexts, and temporal states.
+
+### 9. Dependency Relationships
+
+Captures dependencies between related pieces of knowledge.
+
+**Example:**
+
+```mermaid
+flowchart TD
+    APP["Application A"]
+    API["API Service"]
+    AUTH["Authentication Service"]
+    DB["Database X"]
+    CACHE["Redis Cache"]
+    PY["Python 3.12"]
+    PG["PostgreSQL 16"]
+
+    APP -->|DEPENDS_ON| API
+    APP -->|DEPENDS_ON| AUTH
+
+    API -->|DEPENDS_ON| DB
+    API -->|USES| CACHE
+
+    API -->|RUNTIME| PY
+    DB -->|USES_DATABASE| PG
+
+    classDef application fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef service fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef infrastructure fill:#fef3c7,stroke:#d97706,color:#78350f
+
+    class APP application
+    class API,AUTH service
+    class DB,CACHE,PY,PG infrastructure
+```
+
+Dependency relationships provide a foundation for understanding how a change in one piece of knowledge may affect connected information.
+
+### 10. Consistency Validation
+
+Checks proposed memory changes before execution.
+
+- Validates replacement targets.
+- Checks temporal consistency.
+- Detects conflicting active memories.
+- Ensures held information remains separate from active memories.
+- Prevents invalid memory-state transitions.
+
+### 11. Review Queue
+
+Stores uncertain or unresolved facts separately from active memories.
+
+Review-pending information does not participate in normal retrieval, relationship detection, or active-memory decisions.
+
+### 12. Interactive CLI
+
+Provides an interface for interacting with the memory engine.
+
+- Add information.
+- Ask questions.
+- Browse active memories.
+- Explore memory timelines.
+- Inspect pending reviews.
+- View database statistics and session activity.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ### Extraction choices
 
 When `GEMINI_API_KEY` is configured, Gemini is tried first for structured extraction. The response is validated locally before it proceeds. If Gemini is not configured or extraction fails validation, MemoryMesh uses its rule-based extractor. Both paths preserve the same fact structure and source information.
 
 The CLI reports whether a Gemini request started, returned, passed validation, or led to rule-based fallback. It also shows Gemini query-understanding and answer-generation events when those are used.
 
-### Decisions at a glance
 
-| Decision | What it means |
-| --- | --- |
-| **ADD** | Store a new accepted fact. |
-| **REPLACE** | Store an accepted update and preserve the prior memory's history. |
-| **RETAIN** | Keep the established memory when the incoming fact is consistent. |
-| **HOLD / REVIEW** | Keep the incoming information separate for review; it does not become an active memory. |
+
+
 
 ## Run MemoryMesh with Docker Compose
 
