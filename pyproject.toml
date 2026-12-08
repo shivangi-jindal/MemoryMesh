@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memorymesh"
+version = "0.1.0"
+description = "Structured, provenance-aware DevOps fact extraction for MemoryMesh"
+requires-python = ">=3.11"
+dependencies = [
+  "spacy>=3.8,<4",
+  "pydantic>=2.7,<3",
+  "dateparser>=1.2,<2",
+]
+
+[project.optional-dependencies]
+embeddings = ["fastembed>=0.9.1,<0.10"]
+retrieval = ["psycopg[binary]>=3.2,<4", "pgvector>=0.3,<1"]
+gemini = ["google-genai>=1.0"]
+dev = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+include = ["memorymesh*"]
+
+[tool.setuptools.package-data]
+"memorymesh.database.migrations" = ["*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
